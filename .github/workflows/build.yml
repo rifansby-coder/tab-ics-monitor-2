@@ -1,0 +1,64 @@
+name Build Windows EXE and Android APK
+
+on
+  workflow_dispatch
+  push
+    branches [ main, master ]
+
+jobs
+  build-windows-exe
+    runs-on windows-latest
+    steps
+      - name Checkout repository
+        uses actionscheckout@v4
+
+      - name Set up Python
+        uses actionssetup-python@v5
+        with
+          python-version 3.11
+
+      - name Install dependencies and PyInstaller
+        run 
+          pip install --upgrade pip
+          pip install mss pillow pyautogui pyinstaller
+
+      - name Build EXE
+        run 
+          pyinstaller --noconfirm --onefile --windowed --name TabMonitorServer pc_server.py
+
+      - name Upload Windows EXE artifact
+        uses actionsupload-artifact@v4
+        with
+          name TabMonitorServer-Windows-EXE
+          path distTabMonitorServer.exe
+
+  build-android-apk
+    runs-on ubuntu-latest
+    steps
+      - name Checkout repository
+        uses actionscheckout@v4
+
+      - name Set up JDK 11
+        uses actionssetup-java@v4
+        with
+          distribution temurin
+          java-version 11
+
+      - name Set up Android SDK
+        uses android-actionssetup-android@v3
+
+      - name Grant execute permission for gradle wrapper or install gradle
+        run 
+          sudo apt-get update
+          sudo apt-get install -y gradle
+
+      - name Build Debug APK
+        working-directory android
+        run 
+          gradle assembleDebug --no-daemon
+
+      - name Upload Android APK artifact
+        uses actionsupload-artifact@v4
+        with
+          name TabMonitor-Android-APK
+          path androidappbuildoutputsapkdebugapp-debug.apk
