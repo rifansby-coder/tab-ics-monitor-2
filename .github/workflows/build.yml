@@ -1,61 +1,64 @@
-  workflow_dispatch
-  push
-    branches [ main, master ]
+name: Build Windows EXE and Android APK
 
-jobs
-  build-windows-exe
-    runs-on windows-latest
-    steps
-      - name Checkout repository
-        uses actionscheckout@v4
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main", "master" ]
 
-      - name Set up Python
-        uses actionssetup-python@v5
-        with
-          python-version 3.11
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name Install dependencies and PyInstaller
-        run 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies and PyInstaller
+        run: |
           pip install --upgrade pip
           pip install mss pillow pyautogui pyinstaller
 
-      - name Build EXE
-        run 
+      - name: Build EXE
+        run: |
           pyinstaller --noconfirm --onefile --windowed --name TabMonitorServer pc_server.py
 
-      - name Upload Windows EXE artifact
-        uses actionsupload-artifact@v4
-        with
-          name TabMonitorServer-Windows-EXE
-          path distTabMonitorServer.exe
+      - name: Upload Windows EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TabMonitorServer-Windows-EXE
+          path: dist/TabMonitorServer.exe
 
-  build-android-apk
-    runs-on ubuntu-latest
-    steps
-      - name Checkout repository
-        uses actionscheckout@v4
+  build-android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name Set up JDK 11
-        uses actionssetup-java@v4
-        with
-          distribution temurin
-          java-version 11
+      - name: Set up JDK 11
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "11"
 
-      - name Set up Android SDK
-        uses android-actionssetup-android@v3
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name Grant execute permission for gradle wrapper or install gradle
-        run 
+      - name: Grant execute permission for gradle wrapper or install gradle
+        run: |
           sudo apt-get update
           sudo apt-get install -y gradle
 
-      - name Build Debug APK
-        working-directory android
-        run 
+      - name: Build Debug APK
+        working-directory: android
+        run: |
           gradle assembleDebug --no-daemon
 
-      - name Upload Android APK artifact
-        uses actionsupload-artifact@v4
-        with
-          name TabMonitor-Android-APK
-          path androidappbuildoutputsapkdebugapp-debug.apk
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TabMonitor-Android-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
